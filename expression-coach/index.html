@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>표정 거울</title>
+<meta name="claude:search" content="거울 없이 표정 짓기를 연습하는 카메라 앱. 원하는 표정을 등록하면 카메라가 얼굴을 보다가 그 표정이 나왔을 때 소리와 진동으로 알려준다. 거울 모드, 화면을 가린 블라인드 연습, 조용히 기록만 하는 관찰 모드가 있다. 타원형 거울과 일치도 링이 있는 한 화면 도구. 표정 연습, 사진 표정, expression trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <h1>표정 거울</h1>
+    <p class="status" id="status" data-state="off"><span class="dot"></span><span id="statusText">카메라 꺼짐</span></p>
+  </header>
+
+  <section class="stage" aria-label="거울">
+    <div class="mirror" id="mirror" data-fog="false" data-hit="false">
+      <div class="glass">
+        <video id="video" playsinline muted></video>
+        <div class="fog" id="fog"><p id="fogText"></p></div>
+        <div class="count" id="count" hidden></div>
+        <button class="start" id="startBtn" type="button">카메라 켜기</button>
+      </div>
+      <svg class="ring" viewBox="0 0 100 134" aria-hidden="true">
+        <path class="track" d="M50,2 A48,65 0 1 1 49.99,2" pathLength="100"></path>
+        <path class="fill" id="ringFill" data-empty="true" d="M50,2 A48,65 0 1 1 49.99,2" pathLength="100"></path>
+      </svg>
+    </div>
+    <div class="readout">
+      <p class="score"><span id="scoreNum">–</span><small>%</small></p>
+      <p class="target" id="targetLine">등록한 표정이 없습니다</p>
+    </div>
+  </section>
+
+  <section class="work">
+    <div class="tabs" role="tablist" aria-label="연습 방식">
+      <button role="tab" type="button" id="tab-mirror" data-mode="mirror" aria-selected="true">거울</button>
+      <button role="tab" type="button" id="tab-blind" data-mode="blind" aria-selected="false">블라인드</button>
+      <button role="tab" type="button" id="tab-observe" data-mode="observe" aria-selected="false">관찰</button>
+    </div>
+
+    <div class="panel" id="panel-mirror">
+      <p class="lead">얼굴을 보면서 표정을 등록하고, 일치도가 어떻게 움직이는지 확인합니다.</p>
+      <ol class="steps">
+        <li>
+          <div class="step-head">
+            <h2>무표정 기준</h2>
+            <span class="pill" id="neutralPill">없음</span>
+          </div>
+          <p class="hint">힘을 뺀 평소 얼굴을 저장합니다. 0%의 기준이 됩니다.</p>
+          <button type="button" class="btn" id="neutralBtn" disabled>3초 뒤 무표정 저장</button>
+        </li>
+        <li>
+          <div class="step-head"><h2>표정 등록</h2></div>
+          <p class="hint">마음에 드는 표정을 만든 채로 3초를 기다리면 저장됩니다.</p>
+          <div class="row">
+            <input type="text" id="nameInput" maxlength="20" placeholder="표정 이름 (예: 사진 미소)" aria-label="표정 이름">
+            <button type="button" class="btn primary" id="registerBtn" disabled>3초 뒤 등록</button>
+          </div>
+        </li>
+      </ol>
+      <h2 class="list-title">등록한 표정</h2>
+      <ul class="faces" id="faces"></ul>
+      <p class="empty" id="facesEmpty">아직 없습니다. 카메라를 켜고 첫 표정을 등록하세요.</p>
+    </div>
+
+    <div class="panel" id="panel-blind" hidden>
+      <p class="lead">거울이 가려집니다. 얼굴 근육의 느낌만으로 표정을 찾으세요. 맞으면 소리와 진동이 옵니다.</p>
+      <div class="tiles">
+        <div class="tile"><b id="blindHits">0</b><span>성공</span></div>
+        <div class="tile"><b id="blindLast">–</b><span>최근 유지</span></div>
+        <div class="tile"><b id="blindBest">–</b><span>최장 유지</span></div>
+      </div>
+      <label class="check"><input type="checkbox" id="hintToggle"> 일치도 링 보기 (보조 바퀴)</label>
+      <button type="button" class="btn" id="blindReset">기록 지우기</button>
+    </div>
+
+    <div class="panel" id="panel-observe" hidden>
+      <p class="lead">알림 없이 기록만 합니다. 켜 둔 채 다른 일을 하고, 끝난 뒤 그 표정이 언제 얼마나 나왔는지 봅니다.</p>
+      <div class="row">
+        <button type="button" class="btn primary" id="observeBtn" disabled>관찰 시작</button>
+        <button type="button" class="btn" id="dimBtn" disabled>화면 어둡게</button>
+      </div>
+      <p class="hint" id="observeLive"></p>
+      <div id="report" hidden>
+        <div class="tiles">
+          <div class="tile"><b id="repTotal">–</b><span>관찰 시간</span></div>
+          <div class="tile"><b id="repCount">–</b><span>표정이 나온 횟수</span></div>
+          <div class="tile"><b id="repIn">–</b><span>유지한 시간</span></div>
+        </div>
+        <figure class="chart">
+          <canvas id="chart" width="640" height="180"></canvas>
+          <figcaption>관찰하는 동안의 일치도. 점선은 일치 기준입니다.</figcaption>
+        </figure>
+        <ul class="shots" id="shots"></ul>
+      </div>
+      <p class="hint">이 탭이 화면에 보이는 동안에만 기록됩니다. 다른 앱이나 탭으로 넘어가면 멈춥니다.</p>
+    </div>
+
+    <details class="settings">
+      <summary>설정</summary>
+      <label class="slider">일치 기준 <output id="thrOut">70%</output>
+        <input type="range" id="thr" min="40" max="95" step="1" value="70">
+      </label>
+      <label class="slider">유지해야 하는 시간 <output id="holdOut">0.6초</output>
+        <input type="range" id="hold" min="0.2" max="2" step="0.1" value="0.6">
+      </label>
+      <label class="check"><input type="checkbox" id="soundToggle" checked> 소리</label>
+      <label class="check"><input type="checkbox" id="vibeToggle" checked> 진동 (지원하는 기기만)</label>
+    </details>
+
+    <p class="foot">영상은 이 기기에서만 처리하며 밖으로 보내지 않습니다. 등록한 표정은 이 브라우저에 저장됩니다.</p>
+  </section>
+</div>
+
+<div class="dim" id="dim" hidden><p>관찰 중입니다. 화면을 누르면 돌아옵니다.</p></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
